@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+training/config/local.json
+training/db/.env
+training/builds/
+training/results/
+training/pool/
+training/logs/
+training/state/
+training/data/

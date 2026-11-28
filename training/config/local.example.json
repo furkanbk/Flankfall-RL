@@ -1,0 +1,7 @@
+{
+  "python": "path/to/venv/Scripts/python.exe",
+  "mlagents_clone": "path/to/ml-agents",
+  "default_envs": 4,
+  "backup_dir": "path/to/training-backups",
+  "backup_keep": 10
+}

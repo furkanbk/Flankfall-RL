@@ -1,0 +1,359 @@
+<title>Flankfall RL Commander</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column like a thesis chapter; tables break out to a wider measure. */
+:root {
+  --paper: #f5f7f9;
+  --sheet: #ffffff;
+  --ink: #18202c;
+  --muted: #5b6676;
+  --rule: #d9dfe6;
+  --accent: #1d5c86;
+  --red: #b42f2b;
+  --blue: #2457b3;
+  --draw: #7a6a2f;
+  --tint: #eaf1f7;
+  --f-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-data: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12161c; --sheet: #191f27; --ink: #e4e8ee; --muted: #9aa5b4; --rule: #2c3540;
+    --accent: #7fb6dc; --red: #ec7a74; --blue: #86a9ef; --draw: #d4bf73; --tint: #1e2a36; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12161c; --sheet: #191f27; --ink: #e4e8ee; --muted: #9aa5b4; --rule: #2c3540;
+  --accent: #7fb6dc; --red: #ec7a74; --blue: #86a9ef; --draw: #d4bf73; --tint: #1e2a36; color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font: 15px/1.6 var(--f-body); }
+.page { max-width: 1040px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 80px; display: grid; gap: 56px; }
+header.title { display: grid; gap: 14px; border-bottom: 2px solid var(--ink); padding-bottom: 28px; }
+.eyebrow { font: 500 12px/1.3 var(--f-data); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 600 clamp(30px, 5vw, 46px)/1.1 var(--f-display); margin: 0; text-wrap: balance; }
+.byline { color: var(--muted); font-size: 14px; }
+h2 { font: 600 26px/1.2 var(--f-display); margin: 0; text-wrap: balance; display: flex; gap: 14px; align-items: baseline; }
+h2 .n { font: 500 14px var(--f-data); color: var(--accent); }
+h3 { font: 600 15px/1.3 var(--f-body); margin: 0; }
+section { display: grid; gap: 18px; }
+p { margin: 0; max-width: 68ch; }
+.abstract { background: var(--sheet); border: 1px solid var(--rule); padding: 20px 22px; display: grid; gap: 10px; }
+.abstract p { max-width: none; }
+.kv { color: var(--muted); }
+.tablewrap { overflow-x: auto; background: var(--sheet); border: 1px solid var(--rule); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+caption { caption-side: top; text-align: left; padding: 12px 14px 8px; font: 500 12px/1.4 var(--f-data); color: var(--muted); letter-spacing: .03em; }
+caption b { color: var(--ink); font-weight: 500; }
+th, td { padding: 7px 14px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { font: 500 11.5px/1.3 var(--f-data); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--sheet); position: sticky; top: 0; }
+td.num, th.num { text-align: right; font-family: var(--f-data); font-variant-numeric: tabular-nums; }
+td.mono { font-family: var(--f-data); font-size: 12.5px; }
+td.wrap { white-space: normal; min-width: 220px; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.hl td { background: var(--tint); }
+.note { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.chip { display: inline-block; font: 500 11.5px/1 var(--f-data); padding: 4px 7px; border: 1px solid currentColor; border-radius: 3px; }
+.w-red { color: var(--red); } .w-blue { color: var(--blue); } .w-draw { color: var(--draw); } .w-ab { color: var(--muted); }
+.bar { display: inline-block; height: 8px; background: var(--accent); vertical-align: middle; margin-right: 8px; }
+.ci { color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.grid2 > * { min-width: 0; }
+ul.findings { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 72ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.controls label { display: grid; gap: 4px; font: 500 11px var(--f-data); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+select, input, button { font: 13.5px var(--f-body); color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); padding: 6px 8px; border-radius: 3px; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pager { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.stat { font-family: var(--f-data); font-variant-numeric: tabular-nums; color: var(--ink); }
+footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 18px; }
+@media (max-width: 560px) { .page { padding-block: 24px 56px; gap: 40px; } th, td { padding: 6px 10px; } }
+</style>
+
+<div class="page">
+  <header class="title">
+    <div class="eyebrow">Data science project · Reinforcement learning · Thesis presentation</div>
+    <h1>Teaching a commander to win the points race</h1>
+    <div class="byline">Multi-agent PPO (MA-POCA) commanders for <b>Flankfall</b>, a real-time strategy game in Unity · data <span id="span"></span></div>
+  </header>
+
+  <section class="abstract" aria-label="Abstract">
+    <div class="eyebrow">Abstract</div>
+    <p id="abstract"></p>
+  </section>
+
+  <section id="setup">
+    <h2><span class="n">1</span>Problem and environment</h2>
+    <p>Each army on the battlefield is commanded by the same neural network, one decision per second. Two sides fight over capture zones on a 1000 m map under fog of war. Holding a zone earns 1 victory point per second, but only while no enemy unit stands in it; the first side to 200 points wins. A side also wins by destroying the enemy army, and a 600 s clock ends the match with a tiebreak. (Until 11 October the target was 100, a contested zone still paid its owner and the clock was 300 s; runs up to commander_019 played those rules.)</p>
+    <div class="tablewrap"><table>
+      <caption><b>Table 1.</b> Environment as seen by the agent</caption>
+      <tbody>
+        <tr><th>Decision rate</th><td>1 per second of game time, 30 simulation ticks per second</td></tr>
+        <tr><th>Observation</th><td>300-value vector (own army, global state, 61-hex terrain window) + up to 16 armies × 24 + up to 8 zones × 20, attention-pooled</td></tr>
+        <tr><th>Actions</th><td>4 × 61 × 4 × 5 multi-discrete: order (hold / move / attack / retreat), target hex, formation, purchase</td></tr>
+        <tr><th>Partial observability</th><td>Fog of war: enemies only where spotted, 30 s memory of armies seen</td></tr>
+        <tr><th>Win conditions</th><td>Victory points to 200, only uncontested zones pay (100 and every held zone before 11 Oct) · army destroyed · clock (points → zones → capture progress → army value → damage)</td></tr>
+        <tr><th>Opponents in training</th><td>Self-play against past versions; 35% of matches against a scripted commander (rush or bait-and-flank)</td></tr>
+        <tr><th>Variety</th><td>Random zone layouts (1–5 zones), random army compositions, random side swap</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="method">
+    <h2><span class="n">2</span>Method</h2>
+    <p>Training uses ML-Agents MA-POCA (a centralised-critic PPO variant for cooperating agents) with self-play. The reward is the match result (+1 win, −1 loss) plus potential-based shaping, which provably leaves the optimal policy unchanged. Behaviour cloning on scripted demonstrations was added to bootstrap the new win rule; an ablation (§6) showed it also keeps self-play from drifting away from play that works against other opponents.</p>
+    <div class="grid2">
+      <div class="tablewrap"><table id="t-hyper"><caption><b>Table 2.</b> Trainer hyperparameters (current run)</caption><tbody></tbody></table></div>
+      <div class="tablewrap"><table id="t-reward"><caption><b>Table 3.</b> Reward design</caption><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="data">
+    <h2><span class="n">3</span>Data collected</h2>
+    <p>Every match is logged as an event stream and loaded into PostgreSQL. Learning curves from the trainer are stored next to the matches they came from.</p>
+    <div class="grid2">
+      <div class="tablewrap"><table id="t-summary"><caption><b>Table 4.</b> Dataset</caption><tbody></tbody></table></div>
+      <div class="tablewrap"><table id="t-modes"><caption><b>Table 5.</b> Matches by purpose and how they ended</caption><thead><tr><th>Purpose</th><th class="num">Matches</th><th class="num">Zones / points</th><th class="num">Army destroyed</th><th class="num">Clock</th><th class="num">Draw</th><th class="num">Aborted</th><th class="num">Avg s</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="training">
+    <h2><span class="n">4</span>Training runs</h2>
+    <p>A new run starts whenever the game rules or the observation change; it is initialised from the previous run's weights, so learning carries over. Highlighted rows form the current lineage.</p>
+    <div class="tablewrap"><table id="t-runs"><caption><b>Table 6.</b> Runs, oldest first</caption><thead><tr><th>Run</th><th>Initialised from</th><th>Created</th><th class="num">Sessions</th><th class="num">Steps</th><th class="num">Hours</th><th class="num">Final Elo</th><th>Change that started it</th></tr></thead><tbody></tbody></table></div>
+    <div class="tablewrap"><table id="t-curves"><caption><b>Table 7.</b> Signs of learning per run, first → last logged value</caption><thead></thead><tbody></tbody></table></div>
+    <p class="note">Group reward is the average match result paid to a side (MA-POCA rewards the team, so the per-army reward is always 0 and is not shown). Falling entropy means the policy is becoming decisive; falling cloning loss means it reproduces the scripted demonstrations; Elo rates it against its own past versions.</p>
+    <h3>Why the losses stay flat</h3>
+    <p>In supervised learning the dataset is fixed, so the loss falls as the model fits it. In reinforcement learning the model generates its own data by playing: after every update it plays differently, and in self-play the opponent improves with it. The loss is always measured on data the model has just started to see. PPO's policy loss also measures the size of each update, which the clip (ε = 0.2) keeps deliberately small, and the value loss is the error in predicting match results whose distribution keeps shifting. A flat, bounded loss therefore means stable training. It is a health check, not a measure of progress.</p>
+    <div class="tablewrap"><table id="t-stability"><caption><b>Table 8.</b> Stability checks per run, first → last logged value</caption><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="results">
+    <h2><span class="n">5</span>Results against a fixed opponent</h2>
+    <p>Progress is measured against a reference that does not change. Every evaluation plays the frozen policy against the scripted commander on a held-out map layout the policy never trains on.</p>
+    <div class="tablewrap"><table id="t-signals"><caption><b>Table 9.</b> How we know the policy learns, strongest evidence first</caption><thead><tr><th>Signal</th><th>What it shows</th><th>Evidence</th></tr></thead><tbody></tbody></table></div>
+    <p>The 95% interval (Wilson) shows how much a win rate can move by chance at that sample size.</p>
+    <div class="tablewrap"><table id="t-evals"><caption><b>Table 10.</b> Evaluations, in order</caption><thead><tr><th>Date (UTC)</th><th>Model</th><th>Opponent</th><th>Rules</th><th class="num">Matches</th><th class="num">Wins</th><th>Win rate</th><th class="num">95% interval</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="discussion">
+    <h2><span class="n">6</span>Findings and limitations</h2>
+    <ul class="findings">
+      <li>After the win rule changed from "hold every zone" to a points race, the policy won 0 of its first 29 training matches against the scripted commander and climbed to 30–38% within about 10 hours of training, helped by behaviour cloning on new demonstrations.</li>
+      <li>Twenty-match evaluations were too noisy: one checkpoint scored 15% on 20 matches and 30% on 60. Evaluations now use 60 matches.</li>
+      <li>The policy attacks about three times as often as the scripted commander and attacks from cover more, but keeps fewer armies on held zones, which is what the points race rewards.</li>
+      <li>Self-play Elo kept rising while rule changes reset absolute strength, so Elo is not comparable across runs.</li>
+      <li>Ablation (13 Oct): with behaviour cloning switched off and nothing else changed, the policy drifted at once. After 2.5 hours (about 130,000 steps) its win rate against the scripted commander fell from 43–48% to 15% (9 of 60, 95% interval 8–26%), while self-play Elo kept rising (3596 → 3660). The policy attacked more (67 attack orders per match, up from 50) and held zones less. Self-play alone optimises against the policy's own past versions, a narrow and shifting population, and quickly forgets play that works against other opponents. Cloning acts as an anchor (a regulariser) that keeps that play in place; it is not what limits the policy. Restoring it confirmed this: a branch from the last cloned checkpoint (commander_022, cloning 0.1) was back at 48% (29 of 60) after about 3 hours.</li>
+      <li>Limitations: a single map, one scripted reference opponent, and training on one laptop (about 1,200–1,500 steps per minute).</li>
+    </ul>
+  </section>
+
+  <section id="matches">
+    <h2><span class="n">A</span>Appendix: every match</h2>
+    <p>All matches in the database. Filter by purpose, run or result; the counts above the table follow the filter.</p>
+    <div class="controls">
+      <label for="f-mode">Purpose<select id="f-mode"><option value="">All</option></select></label>
+      <label for="f-run">Run<select id="f-run"><option value="">All</option></select></label>
+      <label for="f-win">Winner<select id="f-win"><option value="">All</option><option value="1">Red</option><option value="2">Blue</option><option value="0">Draw</option><option value="3">Aborted</option></select></label>
+      <label for="f-reason">Reason<select id="f-reason"><option value="">All</option></select></label>
+    </div>
+    <div class="pager" id="counts"></div>
+    <div class="tablewrap"><table id="t-matches"><caption><b>Table A1.</b> Matches, newest first · Red and Blue name who controlled each side</caption><thead><tr><th>Started (UTC)</th><th>Run</th><th>Purpose</th><th>Red</th><th>Blue</th><th>Winner</th><th>Reason</th><th class="num">Length s</th><th class="num">Points R–B</th><th class="num">Zones R–B</th><th class="num">Flips</th></tr></thead><tbody></tbody></table></div>
+    <div class="pager">
+      <button id="prev" type="button">Previous</button>
+      <span id="pageinfo"></span>
+      <button id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <footer>Source: training database (PostgreSQL) and TensorBoard logs, exported <span id="exported"></span>. Points columns exist only for matches played under the victory-points rule.</footer>
+</div>
+
+<script type="application/json" id="match-data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("match-data").textContent);
+  const $ = (s) => document.querySelector(s);
+  const fmt = (n) => n == null ? "–" : Number(n).toLocaleString("en-US");
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const S = D.summary;
+
+  $("#span").textContent = S.first + " to " + S.last;
+  $("#exported").textContent = "__EXPORTED__";
+
+  // ---- lineage of the current run
+  const parent = Object.fromEntries(D.runs.map((r) => [r[0], r[1]]));
+  const line = new Set();
+  for (let r = D.runs[D.runs.length - 1][0]; r; r = parent[r]) line.add(r);
+
+  // ---- rules era per evaluated model
+  // Game rules by run number: the points race arrived with commander_015 (06.10), the artillery rebalance with
+  // commander_016 (07.10). Later runs changed training (reward weights, network width), not the game.
+  const era = (run) => {
+    const n = parseInt(String(run).replace(/\D/g, ""), 10) || 0;
+    return n >= 16 ? "Points race + artillery rebalance" : n === 15 ? "Points race" : "Hold every zone";
+  };
+
+  // ---- Wilson 95% interval
+  const wilson = (k, n) => {
+    if (!n) return [0, 0];
+    const z = 1.96, p = k / n, d = 1 + z * z / n;
+    const c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+    return [Math.max(0, c - h), Math.min(1, c + h)];
+  };
+  const pct = (x) => (x * 100).toFixed(0) + "%";
+
+  // An evaluation id is <run>-eval-<yyyymmdd-hhmm> against the fixed Rush opponent, or <run>-eval-<style>-<…> against
+  // another scripted style (decision 14.10). The skill curve and the abstract use Rush only, so opponents never mix.
+  const allEvals = D.evals.map((e) => {
+    const [model, rest] = e[0].split("-eval-");
+    const opp = /^[a-z]+-/.test(rest || "") ? rest.split("-")[0] : "rush";
+    return { id: e[0], model, opp, when: e[2], n: e[3], w: e[4], d: e[5] };
+  });
+  const evals = allEvals.filter((e) => e.opp === "rush");
+  const recent = evals.filter((e) => e.model === "commander_016");
+  const last = evals[evals.length - 1];
+  const best = recent.reduce((a, b) => (b.w / b.n > a.w / a.n ? b : a), recent[0]);
+
+  $("#abstract").textContent =
+    `We train neural-network commanders for a real-time strategy game with multi-agent reinforcement learning (MA-POCA, self-play, potential-based reward shaping). ` +
+    `Over ${S.hours.toFixed(0)} hours of training (${fmt(S.steps)} environment steps in ${S.runs} runs) the system played ${fmt(S.matches)} logged matches and stored ${fmt(S.events)} game events. ` +
+    `After the win rule changed to a victory-points race, the policy went from 0 wins in its first 29 matches to ${pct(best.w / best.n)} wins against a fixed scripted opponent on a held-out layout (${best.w} of ${best.n} matches); the latest evaluation scored ${last.w} of ${last.n}.`;
+
+  // ---- Table 2 + 3
+  const H = D.hyper;
+  const hyper = [
+    ["Algorithm", "MA-POCA (" + H.trainer + ") with self-play"], ["Learning rate", H.learning_rate + " (" + H.learning_rate_schedule + ")"],
+    ["Discount γ", H.gamma], ["GAE λ", H.lambd], ["Clip ε", H.epsilon], ["Entropy β", H.beta],
+    ["Batch / buffer", H.batch_size + " / " + fmt(H.buffer_size)], ["Epochs per update", H.num_epoch],
+    ["Network", H.num_layers + " × " + H.hidden_units + " hidden units"], ["Time horizon", H.time_horizon],
+    ["Self-play window / swap", H.self_play_window + " snapshots / every " + fmt(H.self_play_swap_steps) + " steps"],
+    ["Behaviour cloning strength", H.bc_strength ?? "off"],
+  ];
+  $("#t-hyper tbody").innerHTML = hyper.map(([k, v]) => `<tr><th>${esc(k)}</th><td class="mono">${esc(v)}</td></tr>`).join("");
+  const R = D.reward;
+  const reward = [
+    ["Terminal", "+1 win, −1 loss, 0 draw (clock win on army value or damage: ±" + R.timeout_tiebreak + ")"],
+    ["Shaping", "r = γ·Φ(s′) − Φ(s), so loops cannot be farmed"],
+    ["Zones held (w_z)", R.w_zones + "  · partial capture κ = " + R.kappa],
+    ["Victory-points lead (w_p)", R.w_points + "  · target " + R.points_to_win],
+    ...(R.w_race ? [["Projected race (w_r)", R.w_race + "  · points margin when the race would end at today's scoring rates"]] : []),
+    ["Army value share (w_a)", R.w_army],
+    ["Income share (w_e)", R.w_economy],
+    ["Σ|w| including κ", (R.w_zones * (1 + R.kappa) + R.w_army + R.w_economy + R.w_points + (R.w_race || 0)).toFixed(2) + " < 1, so a win always dominates"],
+  ];
+  $("#t-reward tbody").innerHTML = reward.map(([k, v]) => `<tr><th>${esc(k)}</th><td class="mono wrap">${esc(v)}</td></tr>`).join("");
+
+  // ---- Table 4 + 5
+  const summary = [
+    ["Matches logged", fmt(S.matches) + " (" + fmt(S.complete) + " complete)"], ["Game events", fmt(S.events)],
+    ["Battle snapshots", fmt(S.snapshots)], ["Training runs / sessions", S.runs + " / " + S.sessions],
+    ["Environment steps", fmt(S.steps)], ["Training time", S.hours.toFixed(1) + " h"],
+    ["Learning-curve points", fmt(S.curve_points)], ["Saved model versions", S.models], ["Period", S.first + " to " + S.last],
+  ];
+  $("#t-summary tbody").innerHTML = summary.map(([k, v]) => `<tr><th>${esc(k)}</th><td class="num">${esc(v)}</td></tr>`).join("");
+  const modeName = { selfplay: "Self-play training", eval: "Evaluation", record: "Demo recording", duel: "Scripted vs scripted", play: "Human vs model", watch: "Watched in editor" };
+  $("#t-modes tbody").innerHTML = D.modes.map((m) =>
+    `<tr><td>${esc(modeName[m[0]] || m[0])}</td>${m.slice(1, 7).map((x) => `<td class="num">${fmt(x)}</td>`).join("")}<td class="num">${fmt(m[7])}</td></tr>`).join("");
+
+  // ---- Table 6
+  $("#t-runs tbody").innerHTML = D.runs.map((r) =>
+    `<tr class="${line.has(r[0]) ? "hl" : ""}"><td class="mono">${esc(r[0])}</td><td class="mono">${esc(r[1] || "scratch")}</td><td class="mono">${esc(r[2])}</td>` +
+    `<td class="num">${r[3]}</td><td class="num">${fmt(r[4])}</td><td class="num">${r[5].toFixed(1)}</td><td class="num">${fmt(r[6])}</td><td class="wrap">${esc(r[7] || "–")}</td></tr>`).join("");
+
+  // ---- Table 7
+  const short = { "Environment/Cumulative Reward": "Reward", "Environment/Group Cumulative Reward": "Group reward", "Losses/Policy Loss": "Policy loss",
+    "Losses/Value Loss": "Value loss", "Policy/Entropy": "Entropy", "Losses/Pretraining Loss": "Cloning loss", "Self-play/ELO": "Elo" };
+  const fv = (x) => Math.abs(x) >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(3);
+  const curveTable = (sel, tags) => {
+    const idx = tags.map((t) => D.curve_tags.indexOf(t) + 1);
+    $(sel + " thead").innerHTML = "<tr><th>Run</th>" + tags.map((t) => `<th class="num">${esc(short[t] || t)}</th>`).join("") + "</tr>";
+    $(sel + " tbody").innerHTML = D.curves.map((r) =>
+      `<tr class="${line.has(r[0]) ? "hl" : ""}"><td class="mono">${esc(r[0])}</td>` +
+      idx.map((i) => { const v = r[i]; return `<td class="num">${v ? fv(v[0]) + " → " + fv(v[1]) : "–"}</td>`; }).join("") + "</tr>").join("");
+  };
+  curveTable("#t-curves", ["Environment/Group Cumulative Reward", "Policy/Entropy", "Losses/Pretraining Loss", "Self-play/ELO"]);
+  curveTable("#t-stability", ["Losses/Policy Loss", "Losses/Value Loss"]);
+
+  // ---- Table 9: the evidence, built from the same data
+  const curve = (run, tag) => { const r = D.curves.find((c) => c[0] === run); const v = r && r[D.curve_tags.indexOf(tag) + 1]; return v || null; };
+  const ft = (v) => v ? fv(v[0]) + " → " + fv(v[1]) : "–";
+  const pr = evals.filter((e) => e.model === "commander_015" || e.model === "commander_016");
+  const [blo, bhi] = wilson(best.w, best.n);
+  const signals = [
+    ["Win rate against the fixed scripted opponent", "Real improvement: the reference never changes",
+      "0 of the first 29 training matches → " + pr.map((e) => pct(e.w / e.n)).join(" → ") + "; best " + best.w + "/" + best.n + " (95% interval " + pct(blo) + "–" + pct(bhi) + ")"],
+    ["Entropy", "The policy settles on its choices instead of acting at random",
+      "commander_015 " + ft(curve("commander_015", "Policy/Entropy")) + " · commander_016 " + ft(curve("commander_016", "Policy/Entropy"))],
+    ["Cloning loss", "It reproduces the scripted commander's demonstrated play",
+      "commander_015 " + ft(curve("commander_015", "Losses/Pretraining Loss")) + " · commander_016 " + ft(curve("commander_016", "Losses/Pretraining Loss"))],
+    ["Self-play Elo", "Stronger than its own earlier versions (relative only)",
+      "commander_001 " + ft(curve("commander_001", "Self-play/ELO")) + " · commander_002 " + ft(curve("commander_002", "Self-play/ELO"))],
+    ["Group reward", "Average match result; noisy, depends on the opponents met",
+      "commander_015 " + ft(curve("commander_015", "Environment/Group Cumulative Reward"))],
+    ["Policy and value loss", "Training is stable: updates stay small, nothing diverges",
+      "commander_016 policy " + ft(curve("commander_016", "Losses/Policy Loss")) + " · value " + ft(curve("commander_016", "Losses/Value Loss"))],
+  ];
+  $("#t-signals tbody").innerHTML = signals.map(([a, b, c], i) =>
+    `<tr class="${i === 0 ? "hl" : ""}"><th>${esc(a)}</th><td class="wrap">${esc(b)}</td><td class="mono wrap">${esc(c)}</td></tr>`).join("");
+
+  // ---- Table 8
+  const oppName = { rush: "Rush (fixed)", bait: "Bait-and-flank", raider: "Raider" };
+  $("#t-evals tbody").innerHTML = allEvals.map((e) => {
+    const p = e.w / e.n, [lo, hi] = wilson(e.w, e.n);
+    return `<tr><td class="mono">${esc(e.when)}</td><td class="mono">${esc(e.model)}</td><td>${esc(oppName[e.opp] || e.opp)}</td><td>${esc(era(e.model))}</td><td class="num">${e.n}</td><td class="num">${e.w}</td>` +
+      `<td class="mono"><span class="bar" style="width:${Math.round(p * 120)}px"></span>${pct(p)}</td><td class="num ci">${pct(lo)}–${pct(hi)}</td></tr>`;
+  }).join("");
+
+  // ---- Appendix: every match
+  const M = D.matches, DI = D.dicts;
+  const modeSel = $("#f-mode"), runSel = $("#f-run"), reasonSel = $("#f-reason");
+  DI.mode.forEach((m, i) => modeSel.add(new Option(modeName[m] || m, i)));
+  DI.run.map((r, i) => [r, i]).sort().forEach(([r, i]) => runSel.add(new Option(r || "(no run: canary, demos, play)", i)));
+  const reasonName = { PointsReached: "Victory points", AllZonesHeld: "All zones held", ArmyDestroyed: "Army destroyed", TimeExpired: "Clock", Aborted: "Aborted", "": "–" };
+  DI.reason.forEach((r, i) => reasonSel.add(new Option(reasonName[r] || r, i)));
+  const winName = ["Draw", "Red", "Blue", "Aborted"], winCls = ["w-draw", "w-red", "w-blue", "w-ab"];
+  const PAGE = 50;
+  let rows = [], page = 0;
+
+  function filter() {
+    const fm = modeSel.value, fr = runSel.value, fw = $("#f-win").value, fre = reasonSel.value;
+    rows = [];
+    for (let i = M.length - 1; i >= 0; i--) {
+      const m = M[i];
+      if (fm !== "" && m[2] != fm) continue;
+      if (fr !== "" && m[1] != fr) continue;
+      if (fw !== "" && m[5] != fw) continue;
+      if (fre !== "" && m[6] != fre) continue;
+      rows.push(m);
+    }
+    const c = [0, 0, 0, 0];
+    rows.forEach((m) => c[m[5]]++);
+    $("#counts").innerHTML = `<span><span class="stat">${fmt(rows.length)}</span> matches</span><span>Red <span class="stat">${fmt(c[1])}</span></span>` +
+      `<span>Blue <span class="stat">${fmt(c[2])}</span></span><span>Draw <span class="stat">${fmt(c[0])}</span></span><span>Aborted <span class="stat">${fmt(c[3])}</span></span>`;
+    page = 0;
+    render();
+  }
+  const pair = (a, b) => a == null && b == null ? "–" : `${a ?? "–"}–${b ?? "–"}`;
+  function render() {
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+    $("#t-matches tbody").innerHTML = slice.map((m) =>
+      `<tr><td class="mono">${esc(m[0])}</td><td class="mono">${esc(DI.run[m[1]] || "–")}</td><td>${esc(modeName[DI.mode[m[2]]] || DI.mode[m[2]])}</td>` +
+      `<td>${esc(DI.ctl[m[3]] || "–")}</td><td>${esc(DI.ctl[m[4]] || "–")}</td><td><span class="chip ${winCls[m[5]]}">${winName[m[5]]}</span></td>` +
+      `<td>${esc(reasonName[DI.reason[m[6]]] ?? DI.reason[m[6]])}</td><td class="num">${fmt(m[7])}</td><td class="num">${pair(m[8], m[9])}</td><td class="num">${pair(m[10], m[11])}</td><td class="num">${fmt(m[12])}</td></tr>`).join("") ||
+      `<tr><td colspan="11">No match fits these filters. Set one of them back to All.</td></tr>`;
+    $("#pageinfo").textContent = `Page ${page + 1} of ${pages}`;
+    $("#prev").disabled = page === 0;
+    $("#next").disabled = page >= pages - 1;
+  }
+  [modeSel, runSel, $("#f-win"), reasonSel].forEach((s) => s.addEventListener("change", filter));
+  $("#prev").addEventListener("click", () => { page--; render(); });
+  $("#next").addEventListener("click", () => { page++; render(); });
+  filter();
+})();
+</script>

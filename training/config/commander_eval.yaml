@@ -1,0 +1,45 @@
+# Evaluation against the FIXED scripted opponent (spike friction #13: early self-play Elo is not a
+# skill signal; this is the absolute curve).
+#
+# Used only with `mlagents-learn --inference --initialize-from <run>`: nothing is trained. The Unity
+# player runs with --rl-mode eval — Red is this policy, Blue is the scripted commander (HeuristicOnly,
+# never sent to Python) — on the AUTHORED zone layout, which training never sees (the held-out map,
+# RL-DESIGN §8.5). The network section must match commander.yaml so the checkpoint loads.
+
+behaviors:
+  Commander:
+    trainer_type: poca
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 10240
+      learning_rate: 0.0003
+      learning_rate_schedule: constant
+    network_settings:
+      normalize: false
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.999
+        strength: 1.0
+    max_steps: 50000000
+    time_horizon: 128
+    summary_freq: 2000
+
+engine_settings:
+  time_scale: 1
+  capture_frame_rate: 30
+  target_frame_rate: -1
+  no_graphics: true
+  quality_level: 0
+  width: 64
+  height: 64
+
+env_settings:
+  num_envs: 1
+  base_port: 5105
+  timeout_wait: 180
+  max_lifetime_restarts: 0
+
+torch_settings:
+  device: cpu

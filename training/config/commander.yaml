@@ -1,0 +1,106 @@
+# Commander — ML-Agents trainer config (mlagents 1.2.0.dev0 / com.unity.ml-agents 4.0.0, release_23_tag).
+#
+# Read with .claude/RL-DESIGN.md. Every value that must AGREE with the Unity side is checked by the
+# launcher before a session starts (rl/launcher.py `preflight`):
+#   behaviors key            == RLTrainingSettings.behaviorName            ("Commander")
+#   extrinsic.gamma          == RLTrainingSettings.gamma                   (PBRS is only policy-invariant with the trainer's own gamma, §7)
+#   capture_frame_rate       == RLTrainingSettings.ticksPerSecond          (fixed-step clock, TrainingProfile)
+#   time_scale               == 1                                          (speed comes from unthrottled frames, not timeScale)
+#
+# The launcher never edits this file. For each session it writes a resolved copy into the run folder
+# (adding behavioral_cloning when demonstrations exist for the current rules/obs hashes), so what a
+# run actually trained with is always on disk next to its results (§3.7 transparency).
+
+behaviors:
+  Commander:
+    trainer_type: poca                      # §3.4: armies die and spawn mid-match → centralised critic, per-army actor
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 10240
+      learning_rate: 0.0003
+      beta: 0.01                            # entropy bonus; 0.005 let entropy collapse 5.6 -> 1.0 in 80k steps (commander_007, DECISIONS.md 28.09); 0.02 tried 18.10 (commander_027-028): purchases unchanged, play degraded -> back to 0.01 on 19.10
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      # CONSTANT, not linear: a linear schedule decays against max_steps, and sessions are resumed
+      # many times (§10.3). Constant is immune to max_steps ever being edited between sessions.
+      learning_rate_schedule: constant
+    network_settings:
+      normalize: false                      # observations are already scaled in CommanderObsLayout
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.999
+        strength: 1.0
+    # §10.8 checkpoint cadence. The launcher measures steps/minute each session and warns if this
+    # interval means more than ~15 minutes between checkpoints.
+    checkpoint_interval: 20000   # ≈ 10–15 min at the measured ~1.3–2.3k steps/min (was 150000 ≈ 1.5–2 h)
+    keep_checkpoints: 5
+    max_steps: 50000000
+    time_horizon: 128
+    summary_freq: 20000
+    self_play:
+      save_steps: 50000                     # snapshot the policy into the opponent pool
+      team_change: 200000                   # how long one side learns before the other does
+      swap_steps: 10000                     # how often the opponent snapshot changes
+      window: 10                            # pool size (rebuilt from scratch on every resume — see RL-DESIGN §12)
+      play_against_latest_model_ratio: 0.5
+      initial_elo: 1200.0
+
+# §3.5 curriculum. Measured on PROGRESS (fraction of max_steps), not reward: in self-play the mean reward
+# hovers around zero by construction, so a reward threshold would never trigger. Early lessons are short
+# and small so almost every episode ends decisively while both policies are still bad (§7.5b).
+# Pacing is deliberate (RL-DESIGN §3.5): the first lineage spent ~2M steps in the short/small/one-zone stage. Do not
+# judge a fresh run on the full game early — evaluate it on its CURRENT stage (`evaluate --stage N`).
+# Match lengths doubled on 11.10 (120/200/300 → 240/400/600): the race now runs to 200 points and a zone with an enemy
+# inside pays nobody, so a one-zone game needs 200 s just to fill the bar. Revert: Training/revert/20261011-contested-points-race.
+environment_parameters:
+  match_seconds:
+    curriculum:
+      - name: short
+        completion_criteria: { measure: progress, behavior: Commander, signal_smoothing: false, min_lesson_length: 100, threshold: 0.04 }
+        value: 240
+      - name: medium
+        completion_criteria: { measure: progress, behavior: Commander, signal_smoothing: false, min_lesson_length: 100, threshold: 0.12 }
+        value: 400
+      - name: full
+        value: 600
+  army_budget:
+    curriculum:
+      - name: small
+        completion_criteria: { measure: progress, behavior: Commander, signal_smoothing: false, min_lesson_length: 100, threshold: 0.04 }
+        value: 30
+      - name: full
+        value: 50
+  zone_count:
+    curriculum:
+      - name: one
+        completion_criteria: { measure: progress, behavior: Commander, signal_smoothing: false, min_lesson_length: 100, threshold: 0.04 }
+        value: 1
+      - name: three
+        completion_criteria: { measure: progress, behavior: Commander, signal_smoothing: false, min_lesson_length: 100, threshold: 0.12 }
+        value: 3
+      - name: varied
+        value: 0                            # 0 = draw from RLTrainingSettings.zones.zoneCountChoices (1/3/5)
+
+engine_settings:
+  time_scale: 1
+  capture_frame_rate: 30
+  target_frame_rate: -1
+  no_graphics: true
+  quality_level: 0
+  width: 64
+  height: 64
+
+env_settings:
+  num_envs: 4                               # spike: 4 envs = 1.6x on this 8-core CPU; the launcher can override
+  base_port: 5005                           # explicit (spike friction #7); 5004 is left for editor sessions
+  timeout_wait: 180                         # level load + NavMesh analysis on the first match
+  seed: -1
+  max_lifetime_restarts: 0                  # spike friction #8: a crashing env must be LOUD, not silently restarted
+  restarts_rate_limit_n: 1
+  restarts_rate_limit_period_s: 60
+
+torch_settings:
+  device: cpu                               # no CUDA GPU on this machine (spike result)

@@ -1,0 +1,7 @@
+# Installed ON TOP of the spike environment (MLAGENTS-SPIKE-RESULT "Reproduce the environment"):
+#   Python 3.10.12, torch 2.2.2+cpu, mlagents / mlagents_envs 1.2.0.dev0 from the release_23_tag clone,
+#   setuptools<81 (friction #2 — never let pip upgrade it).
+# These add the launcher, database and Parquet tooling. None of them pulls in setuptools.
+psutil>=5.9,<8
+psycopg[binary]>=3.1,<4
+pyarrow>=14,<20
