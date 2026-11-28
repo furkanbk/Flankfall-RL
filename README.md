@@ -13,7 +13,7 @@ for how the agent is defined. They do not compile without the game.
 | Algorithm | MA-POCA (Unity ML-Agents 1.2.0.dev0 / `com.unity.ml-agents` 4.0.0), self-play with an opponent pool, optional behaviour cloning from scripted teachers |
 | Agent | one shared-weight policy per **army** (not per unit); 2–16 armies per side |
 | Training | 29 runs, 96 sessions, ~132 h of CPU training, 12.4 M agent steps (2026-09-21 → 2026-10-19) |
-| Data | 47,684 matches · 45.5 M events · 835 k state snapshots · 8.8 M (observation, action) decision rows |
+| Data | 47,684 matches · 45.5 M events · 835 k state snapshots · 7.96 M (observation, action) decision rows |
 | Evaluation | win rate vs. a fixed scripted commander on a held-out authored map (60–120 matches per evaluation) |
 
 ## Problem
@@ -76,7 +76,7 @@ kept out of training for evaluation.
 
 ## Dataset
 
-The full dataset (≈ several GB of Parquet) is on Hugging Face: **[HF_DATASET_URL](HF_DATASET_URL)**.
+The full dataset (~1.5 GB of Parquet) is on Hugging Face: **[huggingface.co/datasets/GradAscend/Flankfall-RL](https://huggingface.co/datasets/GradAscend/Flankfall-RL)**.
 The small tables are also in [`data/tables/`](data/tables/), so most of the analysis works from this
 repository alone.
 
@@ -87,8 +87,8 @@ repository alone.
 | `match_outcome` | 47,684 | winner, end reason (`AllZonesHeld` 35 %, `ArmyDestroyed` 34 %, `PointsReached` 17 %, `TimeExpired` 12 %, aborted 1 %), tiebreak, final state |
 | `match_event` | 45,511,485 | one logged event (JSON payload): `decision` (36 M), `zone_progress`, `unit_died`, `damage_tick`, `engagement_start/end`, `army_spawned/destroyed`, `economy_tick`, `purchase`, `zone_flip`, `match_start/end` |
 | `match_snapshot` | 834,893 | full state of a match at a tick: every army's position, size, combat state; every zone's owner and progress |
-| `trajectories/decisions` | 8,800,125 | one agent decision: the exact observation tensors (`vector`, `armies`, `zones`) and the chosen action (`action_type`, `target_cell`, `formation`, `purchase`), per army per decision tick |
-| `trajectories/rewards` | | per-decision reward components |
+| `trajectories/decisions` | 7,956,487 | one agent decision: the exact observation tensors (`vector`, `armies`, `zones`) and the chosen action (`action_type`, `target_cell`, `formation`, `purchase`), per army per decision tick (8,281 matches; 2.9 M rows are scripted-commander decisions) |
+| `trajectories/rewards` | 843,638 | the reward paid to red at one decision tick (`reward_red`; blue gets its negative) |
 | `training_metric` | 36,383 | a TensorBoard scalar (policy/value loss, entropy, cumulative reward, ELO, …) at a training step |
 | `training_run` / `training_session` / `agent_version` | 29 / 96 / 76 | experiment lineage: configs, parents, notes, checkpoints, Elo |
 | `mv_eval_vs_scripted` | 63 | summary: policy win rate per evaluation run |
